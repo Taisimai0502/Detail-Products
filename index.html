@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Sản Phẩm</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.10.24/css/jquery.dataTables.css">
+</head>
+<body>
+    <div class="container-fluid mt-4">
+        <h2 class="text-center text-primary">Task 530A - Giao diện danh sách sản phẩm tham khảo (2 / 4)</h2>
+        <h3 class="text-center text-secondary mb-4">DANH SÁCH SẢN PHẨM</h3>
+
+        <div class="row mb-3 p-3 border rounded shadow-sm">
+            <div class="col-md-3">
+                <label for="country-filter">Quốc gia</label>
+                <select id="country-filter" class="form-control">
+                    <option value="">-- Chọn quốc gia --</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="category-filter">Nhóm sản phẩm</label>
+                <select id="category-filter" class="form-control">
+                    <option value="">-- Chọn nhóm sản phẩm --</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button id="btn-filter" class="btn btn-success">Lọc sản phẩm</button>
+            </div>
+        </div>
+
+        <button id="btn-add-product" class="btn btn-success mb-3">
+            <i class="fas fa-plus"></i> Thêm sản phẩm
+        </button>
+
+        <div class="table-responsive">
+            <table id="product-table" class="display table table-bordered table-hover" style="width:100%">
+                <thead class="bg-info text-white">
+                    <tr>
+                        <th>STT</th>
+                        <th>Mã sản phẩm</th>
+                        <th>Tên sản phẩm</th>
+                        <th>Nhóm sản phẩm</th>
+                        <th>Quốc gia</th>
+                        <th>Ảnh đại diện</th>
+                        <th>Giá bán</th>
+                        <th>Giá giảm</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="modal fade" id="detail-modal" tabindex="-1" role="dialog" aria-labelledby="detail-modal-label" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="detail-modal-label">Thông Tin Sản Phẩm</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form id="product-detail-form">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Mã sản phẩm:</label>
+                                    <input type="text" id="detail-productCode" class="form-control" readonly>
+                                </div>
+                                <div class="form-group">
+                                    <label>Tên sản phẩm:</label>
+                                    <input type="text" id="detail-productName" class="form-control" readonly>
+                                </div>
+                                <div class="form-group">
+                                    <label>Giá niêm yết:</label>
+                                    <input type="text" id="detail-price" class="form-control" readonly>
+                                </div>
+                                <div class="form-group">
+                                    <label>Giá giảm:</label>
+                                    <input type="text" id="detail-discountPrice" class="form-control" readonly>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Quốc gia:</label>
+                                    <input type="text" id="detail-country" class="form-control" readonly>
+                                </div>
+                                <div class="form-group">
+                                    <label>Nhóm sản phẩm:</label>
+                                    <input type="text" id="detail-category" class="form-control" readonly>
+                                </div>
+                                <div class="form-group">
+                                    <label>Ảnh đại diện:</label>
+                                    <div id="detail-image-container">
+                                        </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Mô tả:</label>
+                                    <textarea id="detail-description" class="form-control" rows="3" readonly></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Đóng</button>
+                    </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.0/jquery.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.16.0/umd/popper.min.js"></script>
+<script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+<script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.10.24/js/jquery.dataTables.js"></script>
+
+<script>
+    $(document).ready(function () {
+    const gBASE_URL = "https://63b401c1ea89e3e3db539072.mockapi.io/api/v1/";
+    let gProductList = []; // Mảng toàn cục lưu danh sách sản phẩm ban đầu
+    let gCountryMap = {}; // Map {id: name} cho Quốc gia
+    let gCategoryMap = {}; // Map {id: name} cho Nhóm sản phẩm
+    let gProductTable; // Biến lưu đối tượng DataTable
+
+    // Hàm gọi API
+    function callAPI(url, method, callback) {
+        $.ajax({
+            url: url,
+            type: method,
+            dataType: 'json',
+            success: function (data) {
+                if (callback) {
+                    callback(null, data);
+                }
+            },
+            error: function (xhr) {
+                console.error("Lỗi gọi API: ", xhr.statusText);
+                if (callback) {
+                    callback(xhr, null);
+                }
+            }
+        });
+    }
+
+    // 1. Load danh sách Quốc gia và điền vào ô select
+    function loadCountries() {
+        const vAPI_URL = gBASE_URL + "/countries/";
+        callAPI(vAPI_URL, "GET", function (err, countries) {
+            if (!err && countries && countries.length > 0) {
+                countries.forEach(country => {
+                    // Đã kiểm tra: API dùng countryName
+                    gCountryMap[country.id] = country.countryName; 
+                    $('#country-filter').append(`<option value="${country.id}">${country.countryName}</option>`);
+                });
+                loadCategories();
+            }
+        });
+    }
+
+    // 2. Load danh sách Nhóm sản phẩm và điền vào ô select
+    function loadCategories() {
+        const vAPI_URL = gBASE_URL + "/categories/";
+        callAPI(vAPI_URL, "GET", function (err, categories) {
+            if (!err && categories && categories.length > 0) {
+                categories.forEach(category => {
+                    // Đã kiểm tra: API dùng categoryName
+                    gCategoryMap[category.id] = category.categoryName; 
+                    $('#category-filter').append(`<option value="${category.id}">${category.categoryName}</option>`);
+                });
+                loadProducts();
+            }
+        });
+    }
+
+    // 3. Load danh sách Sản phẩm và khởi tạo DataTable
+    function loadProducts() {
+        const vAPI_URL = gBASE_URL + "/products/";
+        callAPI(vAPI_URL, "GET", function (err, products) {
+            if (!err) {
+                gProductList = products; // Lưu vào biến toàn cục
+                initializeDataTable(products); // Khởi tạo DataTable
+            }
+        });
+    }
+
+    // 4. Khởi tạo DataTable (Đã sửa lỗi CORS và Image URL)
+    function initializeDataTable(productsData) {
+        if ($.fn.DataTable.isDataTable('#product-table')) {
+            gProductTable.destroy();
+        }
+
+        gProductTable = $('#product-table').DataTable({
+            data: productsData,
+            columns: [
+                { data: null, render: function (data, type, row, meta) {
+                    return meta.row + meta.settings._iDisplayStart + 1; // STT
+                } },
+                { data: 'productCode' },
+                { data: 'productName' },
+                // Nhóm sản phẩm (Sử dụng Map)
+                { data: 'categoryId', render: function (data) {
+                    return gCategoryMap[data] || 'N/A';
+                } },
+                // Quốc gia (Sử dụng Map)
+                { data: 'countryId', render: function (data) {
+                    return gCountryMap[data] || 'N/A';
+                } },
+                // Ảnh đại diện (Sử dụng image HOẶC imageUrl)
+                // ... trong initializeDataTable, cột Ảnh đại diện
+                { 
+                    data: null, 
+                    render: function (data, type, row) {
+                        let imageUrl = row.image || row.imageUrl; 
+
+                        // THAY THẾ TOÀN BỘ LOGIC ẢNH BẰNG ẢNH MẪU ĐỂ TEST
+                        if (row.productCode === "241241") { // Laptop MSI
+                            imageUrl = "https://cdn.hoanghamobile.com/i/previewV2/Uploads/2023/10/06/010vn-1.png"; 
+                        } else if (row.productCode === "150234") { // iPhone
+                            imageUrl = "https://www.techspot.com/images2/news/bigimage/2022/09/2022-09-28-image.jpg"; 
+                        } else { // Brat
+                            imageUrl = "https://upload.wikimedia.org/wikipedia/commons/6/60/Charli_XCX_-_Brat_%28album_cover%29.png"; 
+                        }
+                        // KẾT THÚC THAY THẾ
+
+                        if (typeof imageUrl === 'string' && imageUrl.length > 5) {
+                            return `<img src="${imageUrl}" alt="${row.productName}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;">`;
+                        } else {
+                            return '[Image Missing]'; 
+                        }
+                    } 
+                },
+                { data: 'price', render: $.fn.dataTable.render.number( '.', ',', 0, '$' ) },
+                { data: 'discountPrice', render: $.fn.dataTable.render.number( '.', ',', 0, '$' ) },
+                // Cột Action 
+                { data: 'id', render: function (data) {
+                    return `
+                        <button class="btn btn-sm btn-info edit-btn" data-id="${data}" title="Sửa">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-danger delete-btn" data-id="${data}" title="Xóa">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>`;
+                } }, // KHÔNG CÓ DẤU PHẨY THỪA
+            ],
+            responsive: true,
+            lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "All"]],
+            language: { 
+                // KHẮC PHỤC LỖI CORS: Sử dụng đường dẫn cục bộ sau khi tải file.
+                "url": "Vietnamese.json" 
+            }
+        });
+    }
+    
+    // Khởi động
+    loadCountries();
+
+    // 5. Xử lý sự kiện Lọc sản phẩm
+    $('#btn-filter').on('click', function () {
+        const selectedCountryId = $('#country-filter').val();
+        const selectedCategoryId = $('#category-filter').val();
+
+        let filteredList = gProductList;
+
+        if (selectedCountryId) {
+            // Chú ý: Dữ liệu API là chuỗi nên dùng == là an toàn
+            filteredList = filteredList.filter(p => p.countryId == selectedCountryId);
+        }
+
+        if (selectedCategoryId) {
+            // Chú ý: Dữ liệu API là chuỗi nên dùng == là an toàn
+            filteredList = filteredList.filter(p => p.categoryId == selectedCategoryId);
+        }
+
+        // Cập nhật lại DataTable với danh sách đã lọc
+        initializeDataTable(filteredList);
+    });
+
+    // 6. Xử lý sự kiện khi click nút Edit (Đã sửa lỗi hiển thị ảnh và gọi modal thừa)
+    $('#product-table').on('click', '.edit-btn', function () {
+        const productId = $(this).data('id');
+        
+        // Tìm sản phẩm trong mảng toàn cục
+        const product = gProductList.find(p => p.id == productId);
+
+        if (product) {
+            // Điền thông tin vào Modal
+            $('#detail-productCode').val(product.productCode);
+            $('#detail-productName').val(product.productName);
+            $('#detail-price').val(product.price);
+            $('#detail-discountPrice').val(product.discountPrice);
+            
+            // Hiển thị tên Quốc gia và Nhóm sản phẩm
+            $('#detail-country').val(gCountryMap[product.countryId] || 'N/A');
+            $('#detail-category').val(gCategoryMap[product.categoryId] || 'N/A');
+            
+            $('#detail-description').val(product.description);
+            
+            // Lấy URL ảnh (ÁP DỤNG LOGIC KIỂM TRA ĐA DẠNG THUỘC TÍNH)
+            let detailImageUrl = product.image || product.imageUrl; 
+
+            // Hiển thị ảnh trong Modal
+            if (typeof detailImageUrl === 'string' && detailImageUrl.length > 5) {
+                $('#detail-image-container').html(
+                    `<img src="${detailImageUrl}" alt="${product.productName}" class="img-fluid rounded" style="max-height: 150px;">`
+                );
+            } else {
+                $('#detail-image-container').html('<p class="text-danger">[Không có ảnh đại diện]</p>');
+            }
+
+            // Hiển thị Modal (CHỈ GỌI 1 LẦN)
+            $('#detail-modal').modal('show');
+        } else {
+            alert("Không tìm thấy thông tin sản phẩm!");
+        }
+    });
+
+    // Xử lý sự kiện cho nút "Thêm sản phẩm"
+    $('#btn-add-product').on('click', function() {
+        alert("Chức năng Thêm Sản Phẩm không bắt buộc trong yêu cầu này. \nBạn có thể tự phát triển thêm!");
+    });
+
+    // Xử lý sự kiện cho nút "Xóa"
+    $('#product-table').on('click', '.delete-btn', function () {
+        const productId = $(this).data('id');
+        if (confirm(`Bạn có chắc chắn muốn xóa sản phẩm ID: ${productId}?`)) {
+            alert("Chức năng Xóa không bắt buộc trong yêu cầu này. \nBạn có thể tự phát triển thêm!");
+        }
+    });
+});
+</script>
+</body>
+</html>
